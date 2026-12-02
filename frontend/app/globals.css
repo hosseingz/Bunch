@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-primary: #FF7A2F;
+  --color-on-primary: #000000;
+  --color-canvas-cream: #F5EFE6;
+  --color-surface-white: #FFFFFF;
+  --color-ink-black: #000000;
+  --color-electric-orange: #FF7A2F;
+  --color-sunny-yellow: #FFD447;
+  --color-sunny-yellow-tint: #FFF0CB;
+  --color-hot-pink: #FF7EB6;
+  --color-hot-pink-tint: #FFECF1;
+  --color-retro-teal: #5CB8B2;
+  --color-retro-teal-tint: #B0FFF9;
+  --color-cornflower-blue: #7DA6E8;
+  --color-cornflower-blue-tint: #ECF1FF;
+  --color-neutral-tint: #E7E2D9;
+  --color-on-surface: #000000;
+  --color-muted-ink: #494640;
+  --color-error-red: #FF5449;
+
+  --font-display: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-headline: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-label: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-body: var(--font-inter), "Inter", sans-serif;
+  --font-title: var(--font-inter), "Inter", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #F5EFE6;
+    color: #000000;
+    font-family: var(--font-inter), "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.nb-shadow {
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.nb-shadow-sm {
+  box-shadow: 3px 3px 0px #000000;
+}
+
+.nb-shadow-xs {
+  box-shadow: 2px 2px 0px #000000;
+}
+
+.nb-btn {
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 100ms ease-out;
+}
+
+.nb-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.nb-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #000000;
+}
+
+.nb-card-hover {
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.nb-card-hover:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #000000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-btn,
+  .nb-card-hover {
+    transition: none;
+  }
+  .nb-btn:hover:not(:disabled),
+  .nb-btn:active:not(:disabled),
+  .nb-card-hover:hover {
+    transform: none;
+  }
+}
