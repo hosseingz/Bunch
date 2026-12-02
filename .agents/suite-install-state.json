@@ -1,0 +1,366 @@
+{
+    "version":  "1.0.0",
+    "last_updated":  "2026-12-02T08:32:01+03:00",
+    "installed":  [
+                      {
+                          "file":  ".agents\\agents\\suite-api-contract-reviewer.md",
+                          "sha256":  "F50F3407D01B490CD199324BD0209758D804627F3DA4D2D0FC17873BCEA2C2B5",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\agents\\suite-auth-security-reviewer.md",
+                          "sha256":  "BF6049CBF9B10D84A580AE42216882945D8F9CAB87C51D79A09079342663ABD0",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\agents\\suite-backend-architect.md",
+                          "sha256":  "87843A7DB399BD8AC70663EE76B720CB0D55940DD34E306C609E088255531306",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\agents\\suite-data-cache-engineer.md",
+                          "sha256":  "BA492BC446147338D755C7026C929858D38A0C8F1885E5D9A98EF01D484F0E59",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\agents\\suite-devops-platform.md",
+                          "sha256":  "38B49C383A64D9581AF24BA47E62C73E2AB8B01D7EB25C7B5C48C12B3BA2EA1E",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\agents\\suite-frontend-integrator.md",
+                          "sha256":  "15958641B36BA3267C8C9DD1A641882FB4220536B99C9D7E0B6392D45341CCC3",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\agents\\suite-qa-release-gate.md",
+                          "sha256":  "6883F3EC6696B8E2764DFE56A857969F69B62CFD24550EAE1DA6B8D280F6FEA2",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\SKILL.md",
+                          "sha256":  "0C2E1A2E2CD8E85F785E7291BEC887A236B5D90026DF9924DC0E278B5A5B37A0",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\references\\cookie-lifecycle.md",
+                          "sha256":  "1A2B5F2622584B556E353B86F9EF48F5087DFE261111E8AD1813EED1C5756216",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\references\\sms-otp-workflow.md",
+                          "sha256":  "BFFC93F342C98CE1B65CA8BABF584BC0A1B8BE88CE23BA2EAA2287E057371834",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\resources\\backend\\authentication.py",
+                          "sha256":  "5CB847E6EB7D61D87EB73306D01F286F43622C7AE6A3CD85880B75DF7567E227",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\resources\\backend\\views_auth.py",
+                          "sha256":  "5A7A9D043BA4F95495D1777A409B5C31C6F9189C7346EF7D7431BEC8B9041C0C",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\resources\\backend\\__pycache__\\authentication.cpython-311.pyc",
+                          "sha256":  "2998E7B17F2A9A6DBB2556CCD5FE85B1C2DE357F993A926078C898CD437762E9",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\resources\\backend\\__pycache__\\views_auth.cpython-311.pyc",
+                          "sha256":  "820A1727A73255C712D5EFD2D4D443B4CDBFF9C35F36915D726A82E28360CCF5",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\resources\\frontend\\middleware.ts",
+                          "sha256":  "674F830844291EA80C24035FA5ABCB3726061884C772D43486272A684AA254D3",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\auth-jwt-cookie-session\\resources\\frontend\\useAuthStore.ts",
+                          "sha256":  "92FA38C8CA4D729A57E5617A1DB36FEBAA0539D47FDE17E87E1D5A6936AA982E",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\SKILL.md",
+                          "sha256":  "CE404DB84290CA09A72B778C8F3C0799F3B3F94F5FAA2E4F54A45424923E9FE7",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\references\\syspath-resolution.md",
+                          "sha256":  "820CA7E0860B5411F9E01E18B58E66F2AAF3874B546E83FE6F9B34A9884C6033",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\apps_init.py",
+                          "sha256":  "7F397F38DF891601C1AFB48782ED30F0CAE892E83D8F8083B29AAB57FD7DA0CF",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\asgi.py",
+                          "sha256":  "353EED71FFC33215C8A81DEB467E9F880F6AE6E5BC2A94A666ECDEAAD6F063A3",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\exceptions.py",
+                          "sha256":  "C22B8236585AD24E805ADCB5E31AD7A43451F6989D2E80EF80F38921C12AA8B2",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\manage.py",
+                          "sha256":  "9E055A3CA49F173675232D3F61D1FEB89F1350708FB25A002F6D3EDEFEEC6DB4",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\settings.py",
+                          "sha256":  "45CE490B1F96C74BBD7DA3BF3EEBD90CDA57879D2EC677B92D0E48F709E02DBE",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\urls.py",
+                          "sha256":  "4BCF3DA740206E6BEADF522BDAB774D922AC955206DE1B1CBF76AE2B9D653E80",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\wsgi.py",
+                          "sha256":  "E1B7AD2BAB81CF0A5EF4D95E7BD1D17E464EDE853AC31A8AFC2B22BC9162EEB0",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\__pycache__\\settings.cpython-311.pyc",
+                          "sha256":  "2DD81738C12FDC19E457959B2C3283F66544FB3F7C7E151F8EE74221BE97FA45",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-core-architecture\\resources\\__pycache__\\urls.cpython-311.pyc",
+                          "sha256":  "50D77E7BCE778DDE9AFBAFCAB6497F9D2EE4B3143B8B3982B5A45C4C8A767314",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\SKILL.md",
+                          "sha256":  "B5FF094AA340A20C4340F52FFD9E11CC21108C7B09122B3D05C004FC90897A0D",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\references\\security-hardening.md",
+                          "sha256":  "C5874D02EEA4FB2BE40A0E6537EAF747E9EBE162203B2A5BB876633604E2545B",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\.dockerignore",
+                          "sha256":  "E701FB784249053F258C3E6C751781D33328F5EA300D30AF0B430532EB2E977C",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\.env.example",
+                          "sha256":  "E006E7E83E5DEF4DFE1ADABF2D31D09A2349C88E59524D51121E82EB05B7F637",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\docker-compose.override.yml",
+                          "sha256":  "42D0C6A13C5C637A46720B680C348D4C21C81CC283F08F214753201D29AFFDCD",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\docker-compose.yml",
+                          "sha256":  "1094D888CB5172CE95EF2147460A6EB564FEF54780F32A43C7B05F71FE04C132",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\Dockerfile.backend",
+                          "sha256":  "A14880E28CC8A2ADB4EE64A0AA48D6EB1F807E383E3DC634913FFCFF3CBA665F",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\Dockerfile.frontend",
+                          "sha256":  "71691C4160BC9731AC8E53039B74584C3096EDE38B68A73C43CD11E209A6C23D",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\entrypoint.sh",
+                          "sha256":  "BCF6644A7AA6BB0169BA39ADC43DF714F938CD8E9307CCCAD8A75CC49A84A43C",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\django-docker-scaffold\\resources\\nginx.conf",
+                          "sha256":  "A2EFE8867556053734A956BC043EF5DF5C483E0228738AE3483E0993922C955E",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\SKILL.md",
+                          "sha256":  "00354855430657DBC4389A8BAED01C513021B464476DC92D551ADC8DDAEF03E2",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\references\\monotonic-guard.md",
+                          "sha256":  "E2D2D4FBDDE4F15B57678029C827D7932350E2428AE1650923E2FC8A5220603B",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\resources\\backend\\redis_cart.py",
+                          "sha256":  "36FB4CB0140FEEE02E06E0B9B1210CB88C6BE9AA84FC2946440707C8C0673FE9",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\resources\\backend\\views_cart.py",
+                          "sha256":  "55C4BE5780F5E311FAEF63333CEDE7CF50A6DC3ABFCEBBB4C4F15B79842DE9AB",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\resources\\backend\\__pycache__\\redis_cart.cpython-311.pyc",
+                          "sha256":  "03EF0A453A868A0325CDA807CF7F9E99525B85D129F4EA50F8C621E3ADCB0581",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\resources\\backend\\__pycache__\\views_cart.cpython-311.pyc",
+                          "sha256":  "8002EBA8E5F12D3A32AE558E558F5CFEDC6383A9FB84501306A0A3A1F902E518",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\resources\\frontend\\cartCookies.ts",
+                          "sha256":  "320B15A38D7D0C1C1396F3ADAA1793E2757E7CD490E8F451459CAF78D158152C",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\domain-ecommerce-cart\\resources\\frontend\\useCartStore.ts",
+                          "sha256":  "479547F9E88989AE6F1DB218A419014BE1D22241F3B51776C42805A781CB891E",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\SKILL.md",
+                          "sha256":  "1F00B4E15D25CAD8F92B4642B35ACFB8A4E2829DA8472270A665EC473508AEE7",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\references\\error-normalization.md",
+                          "sha256":  "00BF4EC55DC33F2352E161AF6024D179AD56BBE3B9C9567B58375F162FD930B4",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\references\\ssr-vs-csr-routing.md",
+                          "sha256":  "026A67F3556B24D415665308C0A2D7BA3B86EEF9E94F261441AC1F0570C9F565",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\resources\\apiClient.ts",
+                          "sha256":  "F5EC01A7D0F3EBFBC8171039602065D77C7BF40EA26D4375530977DFB5A2AF73",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\resources\\apiConfig.ts",
+                          "sha256":  "78CBDF29D14C2A507A04193FE3064C4AA8A551074723B560E8277C6086BC120B",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\resources\\apiTypes.ts",
+                          "sha256":  "47BB23B45D7F0907B1B2F2B60D0F834BE23A90481F68B533AD5D3BA2AC4CCED8",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\resources\\errorUtils.ts",
+                          "sha256":  "DCE19772FA6C34787CF55B57944CDF9BD53A01940D09D9184C891C125A30B9E1",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\skills\\nextjs-api-sync\\resources\\serverFetch.ts",
+                          "sha256":  "CBD6E7C3B3C544709E6415C6DF3E4A76049B5B445CB9C9B3B9D3324A641AA8E6",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\rules\\ai-guardrails.md",
+                          "sha256":  "CFAC802AAC8DF16A7CEB6098730D3BA5197AFD7D8585913DD5E42489F20C6099",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\rules\\role-delegation.md",
+                          "sha256":  "294DD1627F4FFAB29AD9F610039896D7B9B3555AF4C22340EBF94C60C0A7D211",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\rules\\security-protocols.md",
+                          "sha256":  "533795F0D22F502CF2859809D77ADA2F3E85E38D1449557EE71F5C3E714F8971",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\workflows\\01-scaffold-fullstack-app.md",
+                          "sha256":  "9B3EC83FBBC7963EE1AF13B4091A8FDBF2C6484F2481A787BFCD0209E5558E86",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\workflows\\02-setup-secure-auth.md",
+                          "sha256":  "E64793DB15CE66F8D9CCFEDB3C461B66095B8E9F96A69A5B979E6E77698956E4",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\workflows\\03-enable-cart-feature.md",
+                          "sha256":  "AE2C1D2EFE4384760BB7E61F06A37E392D777DF374676D76EDF435380F090B47",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      },
+                      {
+                          "file":  ".agents\\workflows\\rosters.json",
+                          "sha256":  "9183D518AF47FC2E4ADC577598B839583D4F7F67824E2A34E37646C010B1A52E",
+                          "installed_at":  "2026-12-02T08:31:59+03:00",
+                          "source_version":  "1.0.0"
+                      }
+                  ]
+}
