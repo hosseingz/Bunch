@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { peapodApi } from '@/lib/api-client';
 import { createSeedDatabase } from '@/lib/seed';
+import { useAuthStore } from '@/stores/useAuthStore';
 import {
   filterProjectTasks,
   getHubMetrics,
@@ -22,8 +23,10 @@ import type {
   TaskFilterState,
   TaskPriority,
   TaskStatus,
+  UserWithProfile,
 } from '@/lib/types';
 import { LoginView, SignUpView } from './AuthViews';
+import { PeaPodBrandBadge } from './PeaPodBrandBadge';
 import { GlobalHeader } from './GlobalHeader';
 import { ProjectsHub } from './ProjectsHub';
 import { TaskBoardView } from './TaskBoardView';
@@ -31,8 +34,16 @@ import { SqlAnalyticsView } from './SqlAnalyticsView';
 import { ProfileView } from './ProfileView';
 
 export function PeaPodApp() {
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const hydrateAuth = useAuthStore((s) => s.hydrateAuth);
+  const login = useAuthStore((s) => s.login);
+  const register = useAuthStore((s) => s.register);
+  const logout = useAuthStore((s) => s.logout);
+
+  const [hasHydrated, setHasHydrated] = useState(false);
   const [db, setDb] = useState<PeaPodDatabase>(() => createSeedDatabase());
-  const [currentUserId, setCurrentUserId] = useState<string>('usr-mina');
   const [activeView, setActiveView] = useState<AppView>('projects');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -44,46 +55,61 @@ export function PeaPodApp() {
     searchQuery: '',
   });
 
-  // Hydrate persisted client DB & honor URL params (?view=login, ?autostart=1)
+  // Bootstrap CSRF + hydrate live /api/v1/auth/me/ session & honor URL params
   useEffect(() => {
     let cancelled = false;
-    Promise.resolve().then(() => {
-      if (cancelled) return;
-      const loadedDb = peapodApi.loadDatabase();
-      setDb(loadedDb);
 
-      const savedUser = peapodApi.loadSessionUserId();
-      if (savedUser && loadedDb.users.some((u) => u.id === savedUser)) {
-        setCurrentUserId(savedUser);
-      }
-
-      const params = new URLSearchParams(window.location.search);
-      const viewParam = params.get('view');
-      const autostart = params.get('autostart');
-
-      if (autostart === '1') {
-        setActiveView('projects');
-      } else if (viewParam === 'login') {
-        setActiveView('login');
-      } else if (viewParam === 'signup') {
-        setActiveView('signup');
-      } else if (viewParam === 'analytics') {
-        setActiveView('analytics');
-      } else if (viewParam === 'profile') {
-        setActiveView('profile');
+    hydrateAuth().finally(() => {
+      if (!cancelled) {
+        setHasHydrated(true);
       }
     });
+
+    const loadedDb = peapodApi.loadDatabase();
+    setDb(loadedDb);
+
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get('view');
+    const autostart = params.get('autostart');
+
+    if (autostart === '1') {
+      setActiveView('projects');
+    } else if (viewParam === 'login') {
+      setActiveView('login');
+    } else if (viewParam === 'signup') {
+      setActiveView('signup');
+    } else if (viewParam === 'analytics') {
+      setActiveView('analytics');
+    } else if (viewParam === 'profile') {
+      setActiveView('profile');
+    }
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hydrateAuth]);
 
-  const currentUser = useMemo(() => {
-    return (
-      getUserWithProfile(db, currentUserId) ??
-      getUserWithProfile(db, db.users[0]?.id ?? 'usr-mina')!
-    );
-  }, [db, currentUserId]);
+  const currentUser = useMemo<UserWithProfile | null>(() => {
+    if (!user) return null;
+    const memberships = db.projectMembers.filter((m) => m.userId === user.id);
+    let primaryRole: ProjectRole = 'Developer';
+    if (memberships.some((m) => m.role === 'Manager')) {
+      primaryRole = 'Manager';
+    } else if (memberships[0]?.role) {
+      primaryRole = memberships[0].role;
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      isActive: user.is_active,
+      createdAt: user.created_at,
+      fullName: user.profile?.full_name || user.email,
+      jobTitle: user.profile?.job_title || 'Member',
+      avatarUrl: user.profile?.avatar_url || '',
+      primaryRole,
+    };
+  }, [user, db.projectMembers]);
 
   const allUsers = useMemo(
     () =>
@@ -136,9 +162,7 @@ export function PeaPodApp() {
   // === Handlers ===
 
   const handleLogin = async (email: string, password: string) => {
-    const res = await peapodApi.login(db, email, password);
-    setDb(res.db);
-    setCurrentUserId(res.userId);
+    await login({ email, password });
     setActiveView('projects');
   };
 
@@ -147,15 +171,20 @@ export function PeaPodApp() {
     jobTitle: string;
     email: string;
     password: string;
+    confirmPassword: string;
   }) => {
-    const res = await peapodApi.signUp(db, payload);
-    setDb(res.db);
-    setCurrentUserId(res.userId);
+    await register({
+      full_name: payload.fullName,
+      job_title: payload.jobTitle,
+      email: payload.email,
+      password: payload.password,
+      confirm_password: payload.confirmPassword,
+    });
     setActiveView('projects');
   };
 
-  const handleLogout = () => {
-    peapodApi.saveSessionUserId(null);
+  const handleLogout = async () => {
+    await logout();
     setSelectedProjectId(null);
     setSelectedTaskId(null);
     setSearchQuery('');
@@ -200,6 +229,7 @@ export function PeaPodApp() {
     endDate: string;
     status: ProjectStatus;
   }) => {
+    if (!currentUser) return;
     const res = await peapodApi.createProject(db, currentUser.id, payload);
     setDb(res.db);
   };
@@ -280,6 +310,7 @@ export function PeaPodApp() {
     loggedDate: string;
     note: string;
   }) => {
+    if (!currentUser) return;
     const nextDb = await peapodApi.addWorkLog(db, {
       ...payload,
       userId: currentUser.id,
@@ -293,12 +324,42 @@ export function PeaPodApp() {
     email: string;
     avatarUrl: string;
   }) => {
+    if (!currentUser) return;
     const nextDb = await peapodApi.updateUserProfile(db, currentUser.id, payload);
     setDb(nextDb);
   };
 
+  // === Initial Session Hydration State ===
+  if (!hasHydrated && isLoading) {
+    return (
+      <div className="min-h-screen bg-canvas-cream text-on-surface flex items-center justify-center p-6 sm:p-8">
+        <div
+          role="status"
+          aria-live="polite"
+          className="w-full max-w-sm flex flex-col items-center gap-6"
+        >
+          <PeaPodBrandBadge size="auth" />
+          <div className="nb-shadow w-full bg-surface-white border-[4px] border-ink-black rounded-md px-6 py-5 text-center">
+            <p className="font-label text-[13px] leading-[18px] font-bold uppercase tracking-[0.5px]">
+              CHECKING SESSION...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // === Standalone Auth Views (Strictly NO Top Navigation Bar) ===
-  if (activeView === 'login') {
+  if (!isAuthenticated || !currentUser) {
+    if (activeView === 'signup') {
+      return (
+        <SignUpView
+          onSignUp={handleSignUp}
+          onSwitchToLogin={() => setActiveView('login')}
+        />
+      );
+    }
+
     return (
       <LoginView
         onLogin={handleLogin}
@@ -307,20 +368,14 @@ export function PeaPodApp() {
     );
   }
 
-  if (activeView === 'signup') {
-    return (
-      <SignUpView
-        onSignUp={handleSignUp}
-        onSwitchToLogin={() => setActiveView('login')}
-      />
-    );
-  }
+  const effectiveView: AppView =
+    activeView === 'login' || activeView === 'signup' ? 'projects' : activeView;
 
   // === Authenticated App Shell ===
   return (
     <div className="min-h-screen flex flex-col bg-canvas-cream text-on-surface">
       <GlobalHeader
-        activeView={activeView}
+        activeView={effectiveView}
         currentUser={currentUser}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -328,7 +383,7 @@ export function PeaPodApp() {
         onLogout={handleLogout}
       />
 
-      {activeView === 'projects' && (
+      {effectiveView === 'projects' && (
         <ProjectsHub
           metrics={hubMetrics}
           projects={projectSummaries}
@@ -343,7 +398,7 @@ export function PeaPodApp() {
         />
       )}
 
-      {activeView === 'board' && selectedProject && (
+      {effectiveView === 'board' && selectedProject && (
         <TaskBoardView
           project={selectedProject}
           tasks={boardTasks}
@@ -371,7 +426,7 @@ export function PeaPodApp() {
         />
       )}
 
-      {activeView === 'analytics' && (
+      {effectiveView === 'analytics' && (
         <SqlAnalyticsView
           projectProgress={sqlProjectProgress}
           taskHierarchy={sqlTaskHierarchy}
@@ -383,7 +438,7 @@ export function PeaPodApp() {
         />
       )}
 
-      {activeView === 'profile' && (
+      {effectiveView === 'profile' && (
         <ProfileView
           key={currentUser.id}
           currentUser={currentUser}

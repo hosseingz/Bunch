@@ -161,10 +161,12 @@ THIRD_PARTY_APPS = [
 
 # Local domain apps residing inside apps/ (imported directly without 'apps.' prefix)
 LOCAL_APPS = [
-    # Applications added here should declare their AppConfig directly (e.g. 'users.apps.UsersConfig')
+    "users.apps.UsersConfig",
 ]
 
 INSTALLED_APPS = DJANGO_CORE_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+
+AUTH_USER_MODEL = "users.User"
 
 # ------------------------------------------------------------------------------
 # 6. Optimal Middleware Sequencing
@@ -282,10 +284,11 @@ MEDIA_ROOT = BASE_DIR / "media"
 # ------------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
+        "users.authentication.CookieJWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
-        "rest_framework.permissions.IsAuthenticatedOrReadOnly",
+        "rest_framework.permissions.IsAuthenticated",
     ),
     "DEFAULT_THROTTLE_CLASSES": (
         "rest_framework.throttling.ScopedRateThrottle",
@@ -304,5 +307,10 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.BrowsableAPIRenderer",
     ),
 }
+
+# Auth JWT & Cookie Lifetimes (Mandatory Path=/)
+AUTH_ACCESS_TOKEN_LIFETIME_SECONDS = 900
+AUTH_REFRESH_TOKEN_LIFETIME_SECONDS = 604800
+AUTH_COOKIE_PATH = "/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

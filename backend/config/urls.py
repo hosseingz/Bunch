@@ -25,8 +25,15 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Container & Infrastructure Health Check Probe
     path("api/health/", healthcheck_view, name="healthcheck"),
-    # API namespace root placeholder (domain apps mount here)
-    path("api/v1/", include([]), name="api_v1_root"),
+    # API v1 endpoints
+    path(
+        "api/v1/",
+        include(
+            [
+                path("auth/", include("users.urls")),
+            ]
+        ),
+    ),
 ]
 
 # Serve media files in local development when DEBUG is active
