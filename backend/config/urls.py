@@ -31,6 +31,7 @@ urlpatterns = [
         include(
             [
                 path("auth/", include("users.urls")),
+                path("projects/", include("projects.urls")),
             ]
         ),
     ),

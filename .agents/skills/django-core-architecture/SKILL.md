@@ -114,6 +114,14 @@ When adding a new domain app to `apps/`, adhere strictly to these rules:
   - *Rule*: Always verify folder existence before appending (`if (BASE_DIR / 'assets').is_dir(): ...`).
   - *Risk*: Django crashes on startup during `collectstatic` or `runserver` if a configured directory in `STATICFILES_DIRS` does not physically exist on disk.
 
+- **Anti-Pattern 6: Combining `select_for_update()` with `select_related()` on Nullable or Reverse Relations**
+  - *Rule*: Never call bare `.select_for_update()` together with `.select_related(...)` when any joined relation produces a `LEFT OUTER JOIN` (nullable `ForeignKey`, nullable `OneToOneField`, or reverse `OneToOneField` such as `user__profile`). Always pass `of=("self",)` (`Model.objects.select_for_update(of=("self",)).select_related(...)`) to lock only the root table, or separate the row-locking query from the hydration query.
+  - *Risk*: PostgreSQL raises `FeatureNotSupported: FOR UPDATE cannot be applied to the nullable side of an outer join` at runtime — a defect that `manage.py check` and SQLite cannot catch.
+
+- **Anti-Pattern 7: Registering Apps with Models Without Committed Migrations**
+  - *Rule*: Every app in `LOCAL_APPS` that defines models must have committed migrations (`0001_initial.py`), and `python manage.py makemigrations --check --dry-run` must pass globally across all apps (not scoped to a single app).
+  - *Risk*: Cross-app `ForeignKey` or `AUTH_USER_MODEL` dependencies crash `migrate` with `ValueError: Dependency on app with no migrations: <app>`.
+
 ---
 
 ## 4. Bundled Resource Templates

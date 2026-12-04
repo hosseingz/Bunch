@@ -57,6 +57,20 @@ export const API_ENDPOINTS = {
       return `${getApiBaseUrl()}${API_PREFIX}/auth/me/`;
     },
   },
+  projects: {
+    get list(): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/`;
+    },
+    get metrics(): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/metrics/`;
+    },
+    members(projectId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/members/`;
+    },
+    memberDetail(projectId: string, membershipId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/members/${membershipId}/`;
+    },
+  },
   health: {
     get check(): string {
       return `${getApiBaseUrl()}/api/health/`;

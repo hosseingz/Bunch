@@ -74,3 +74,88 @@ export interface RegisterPayload {
   confirm_password: string;
 }
 
+export type ApiProjectStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
+
+export type ApiProjectRole = 'Manager' | 'Developer' | 'Viewer';
+
+export type ApiProjectAccent = 'yellow' | 'pink' | 'teal' | 'orange' | 'blue';
+
+/**
+ * User details nested inside a project membership record.
+ */
+export interface ApiProjectMemberUser {
+  id: string;
+  email: string;
+  is_active: boolean;
+  created_at: string;
+  full_name: string;
+  job_title: string;
+  avatar_url: string;
+}
+
+/**
+ * Project membership entry returned by /api/v1/projects/ and /members/ endpoints.
+ */
+export interface ApiProjectMember {
+  membership_id: string;
+  role: ApiProjectRole;
+  joined_at: string;
+  user: ApiProjectMemberUser;
+}
+
+/**
+ * Project summary payload returned by /api/v1/projects/.
+ */
+export interface ApiProjectSummary {
+  id: string;
+  owner_id: string;
+  title: string;
+  start_date: string;
+  end_date: string;
+  status: ApiProjectStatus;
+  accent_color: ApiProjectAccent;
+  created_at: string;
+  completion_pct: number;
+  total_hours: number;
+  total_tasks: number;
+  done_tasks: number;
+  open_tasks: number;
+  role_summary_label: string;
+  members: ApiProjectMember[];
+}
+
+/**
+ * Aggregated hub metrics returned by /api/v1/projects/metrics/.
+ */
+export interface ApiHubMetrics {
+  active_projects_count: number;
+  open_tasks_count: number;
+  total_logged_hours: number;
+}
+
+/**
+ * Request payload for POST /api/v1/projects/.
+ */
+export interface CreateProjectPayload {
+  title: string;
+  start_date: string;
+  end_date: string;
+  status?: ApiProjectStatus;
+  accent_color?: ApiProjectAccent;
+}
+
+/**
+ * Request payload for POST /api/v1/projects/{projectId}/members/.
+ */
+export interface AddProjectMemberPayload {
+  email: string;
+  role: ApiProjectRole;
+}
+
+/**
+ * Request payload for PATCH /api/v1/projects/{projectId}/members/{membershipId}/.
+ */
+export interface UpdateProjectMemberRolePayload {
+  role: ApiProjectRole;
+}
+

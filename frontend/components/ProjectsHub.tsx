@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   Globe,
   Plus,
+  RefreshCw,
   Sparkles,
   X,
   Zap,
 } from 'lucide-react';
 import { AvatarBadge } from './AvatarBadge';
+import { extractErrorMessage } from '@/lib/api/errorUtils';
 import {
   formatDateRange,
   formatHours,
@@ -30,8 +32,11 @@ import type {
 interface ProjectsHubProps {
   metrics: HubMetrics;
   projects: ProjectSummary[];
-  allUsers: UserWithProfile[];
+  allUsers?: UserWithProfile[];
   searchQuery: string;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onClearSearch: () => void;
   onOpenBoard: (projectId: string) => void;
   onCreateProject: (payload: {
@@ -78,8 +83,11 @@ const ROLE_BG: Record<ProjectRole, string> = {
 export function ProjectsHub({
   metrics,
   projects,
-  allUsers,
+  allUsers = [],
   searchQuery,
+  isLoading = false,
+  error = null,
+  onRetry,
   onClearSearch,
   onOpenBoard,
   onCreateProject,
@@ -96,11 +104,14 @@ export function ProjectsHub({
   const [endDate, setEndDate] = useState('2026-12-30');
   const [status, setStatus] = useState<ProjectStatus>('ACTIVE');
   const [projectError, setProjectError] = useState<string | null>(null);
+  const [creatingProject, setCreatingProject] = useState(false);
 
   // Members Modal state
   const [memberEmail, setMemberEmail] = useState('');
   const [memberRole, setMemberRole] = useState<ProjectRole>('Developer');
   const [memberError, setMemberError] = useState<string | null>(null);
+  const [addingMember, setAddingMember] = useState(false);
+  const [updatingMemberId, setUpdatingMemberId] = useState<string | null>(null);
 
   const selectedProjectForMembers =
     projects.find((p) => p.project.id === membersProjectId) ?? null;
@@ -116,51 +127,86 @@ export function ProjectsHub({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const filteredProjects = projects.filter((item) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      item.project.title.toLowerCase().includes(q) ||
-      item.project.status.toLowerCase().includes(q) ||
-      item.members.some((m) => m.user.fullName.toLowerCase().includes(q))
-    );
-  });
+  const hasSearchQuery = searchQuery.trim().length > 0;
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingProject) return;
     const err = validateProjectForm({ title, startDate, endDate });
     if (err) {
       setProjectError(err);
       return;
     }
     setProjectError(null);
-    await onCreateProject({ title, startDate, endDate, status });
-    setTitle('');
-    setStartDate('2026-12-01');
-    setEndDate('2026-12-30');
-    setStatus('ACTIVE');
-    setNewProjectOpen(false);
+    setCreatingProject(true);
+    try {
+      await onCreateProject({ title, startDate, endDate, status });
+      setTitle('');
+      setStartDate('2026-12-01');
+      setEndDate('2026-12-30');
+      setStatus('ACTIVE');
+      setNewProjectOpen(false);
+    } catch (submitErr) {
+      setProjectError(extractErrorMessage(submitErr));
+    } finally {
+      setCreatingProject(false);
+    }
   };
 
   const handleAddMemberSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedProjectForMembers) return;
+    if (!selectedProjectForMembers || addingMember) return;
     if (!validateEmail(memberEmail)) {
       setMemberError('Enter a valid teammate email address.');
       return;
     }
     setMemberError(null);
-    const res = await onAddMember(
-      selectedProjectForMembers.project.id,
-      memberEmail,
-      memberRole
-    );
-    if (res.error) {
-      setMemberError(res.error);
-      return;
+    setAddingMember(true);
+    try {
+      const res = await onAddMember(
+        selectedProjectForMembers.project.id,
+        memberEmail,
+        memberRole
+      );
+      if (res.error) {
+        setMemberError(res.error);
+        return;
+      }
+      setMemberEmail('');
+      setMemberRole('Developer');
+    } catch (submitErr) {
+      setMemberError(extractErrorMessage(submitErr));
+    } finally {
+      setAddingMember(false);
     }
-    setMemberEmail('');
-    setMemberRole('Developer');
+  };
+
+  const handleUpdateRole = async (
+    projectId: string,
+    membershipId: string,
+    nextRole: ProjectRole
+  ) => {
+    setMemberError(null);
+    setUpdatingMemberId(membershipId);
+    try {
+      await onUpdateMemberRole(projectId, membershipId, nextRole);
+    } catch (err) {
+      setMemberError(extractErrorMessage(err));
+    } finally {
+      setUpdatingMemberId(null);
+    }
+  };
+
+  const handleRemoveMemberClick = async (projectId: string, membershipId: string) => {
+    setMemberError(null);
+    setUpdatingMemberId(membershipId);
+    try {
+      await onRemoveMember(projectId, membershipId);
+    } catch (err) {
+      setMemberError(extractErrorMessage(err));
+    } finally {
+      setUpdatingMemberId(null);
+    }
   };
 
   return (
@@ -200,17 +246,87 @@ export function ProjectsHub({
         </button>
       </section>
 
+      {/* Error Banner */}
+      {error && (
+        <section
+          role="alert"
+          className="nb-shadow bg-error-red/20 border-[3px] border-ink-black rounded-md px-5 py-4 flex flex-wrap items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <AlertCircle className="w-5 h-5 shrink-0 stroke-[2.5]" aria-hidden="true" />
+            <p className="font-body text-[14px] font-semibold text-on-surface">
+              {error}
+            </p>
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="nb-btn nb-shadow-xs inline-flex items-center gap-1.5 bg-sunny-yellow border-[3px] border-ink-black rounded px-4 py-2 font-label text-[12px] font-bold uppercase tracking-[0.5px] whitespace-nowrap cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+              <span>RETRY</span>
+            </button>
+          )}
+        </section>
+      )}
+
       {/* Project Cards Grid */}
-      {filteredProjects.length === 0 ? (
+      {isLoading && projects.length === 0 ? (
+        <section
+          role="status"
+          aria-live="polite"
+          aria-label="Loading project pods"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
+          {[0, 1, 2].map((idx) => (
+            <div
+              key={idx}
+              className="nb-shadow bg-surface-white border-[3px] border-ink-black rounded-md p-5 flex flex-col gap-5 animate-pulse"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 flex flex-col gap-2">
+                  <div className="h-6 w-3/4 bg-neutral-tint border-2 border-ink-black rounded" />
+                  <div className="h-4 w-1/2 bg-canvas-cream border-2 border-ink-black rounded" />
+                </div>
+                <div className="h-6 w-20 bg-retro-teal/40 border-2 border-ink-black rounded-full shrink-0" />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="h-3.5 w-24 bg-neutral-tint rounded" />
+                  <div className="h-3.5 w-10 bg-neutral-tint rounded" />
+                </div>
+                <div className="h-3.5 w-full bg-canvas-cream border-[2.5px] border-ink-black rounded-full" />
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full bg-neutral-tint border-2 border-ink-black" />
+                  <div className="h-3.5 w-24 bg-neutral-tint rounded" />
+                </div>
+                <div className="h-6 w-14 bg-sunny-yellow-tint border-2 border-ink-black rounded-full" />
+              </div>
+
+              <div className="pt-4 border-t-[2.5px] border-ink-black flex items-center gap-2.5 mt-auto">
+                <div className="h-9 flex-1 bg-sunny-yellow/50 border-[3px] border-ink-black rounded" />
+                <div className="h-9 w-24 bg-canvas-cream border-[3px] border-ink-black rounded" />
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : !error && projects.length === 0 ? (
         <section className="nb-shadow bg-surface-white border-[3px] border-ink-black rounded-md p-10 text-center flex flex-col items-center gap-4">
           <p className="font-headline text-[20px] font-bold uppercase">
-            NO MATCHING PROJECT PODS
+            {hasSearchQuery ? 'NO MATCHING PROJECT PODS' : 'NO PROJECT PODS YET'}
           </p>
           <p className="font-body text-[14px] text-muted-ink max-w-md">
-            No project matched &ldquo;{searchQuery}&rdquo;. Clear your search or spin up a fresh pod for your team.
+            {hasSearchQuery
+              ? `No project matched "${searchQuery.trim()}". Clear your search or spin up a fresh pod for your team.`
+              : 'You are not part of any project pods yet. Spin up your first pod to organize tasks and collaborate with your team.'}
           </p>
           <div className="flex items-center gap-3">
-            {searchQuery && (
+            {hasSearchQuery && (
               <button
                 type="button"
                 onClick={onClearSearch}
@@ -221,19 +337,22 @@ export function ProjectsHub({
             )}
             <button
               type="button"
-              onClick={() => setNewProjectOpen(true)}
+              onClick={() => {
+                setProjectError(null);
+                setNewProjectOpen(true);
+              }}
               className="nb-btn nb-shadow-xs bg-sunny-yellow border-[3px] border-ink-black rounded px-4 py-2 font-label text-[12px] font-bold uppercase cursor-pointer"
             >
               + NEW PROJECT
             </button>
           </div>
         </section>
-      ) : (
+      ) : projects.length > 0 ? (
         <section
           aria-label="Project pods grid"
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
-          {filteredProjects.map((item, idx) => {
+          {projects.map((item, idx) => {
             const { project, completionPct, totalHours, members, roleSummaryLabel } = item;
             const statusBg =
               project.status === 'COMPLETED'
@@ -351,7 +470,7 @@ export function ProjectsHub({
             );
           })}
         </section>
-      )}
+      ) : null}
 
       {/* + NEW PROJECT MODAL */}
       {newProjectOpen && (
@@ -453,16 +572,18 @@ export function ProjectsHub({
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={creatingProject}
                   onClick={() => setNewProjectOpen(false)}
-                  className="nb-btn nb-shadow-xs bg-surface-white border-[3px] border-ink-black rounded px-4 py-2 font-label text-[12px] font-bold uppercase cursor-pointer"
+                  className="nb-btn nb-shadow-xs bg-surface-white border-[3px] border-ink-black rounded px-4 py-2 font-label text-[12px] font-bold uppercase cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   CANCEL
                 </button>
                 <button
                   type="submit"
-                  className="nb-btn nb-shadow-sm bg-sunny-yellow border-[3px] border-ink-black rounded px-5 py-2 font-label text-[13px] font-bold uppercase cursor-pointer"
+                  disabled={creatingProject}
+                  className="nb-btn nb-shadow-sm bg-sunny-yellow border-[3px] border-ink-black rounded px-5 py-2 font-label text-[13px] font-bold uppercase cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  CREATE PROJECT
+                  {creatingProject ? 'CREATING...' : 'CREATE PROJECT'}
                 </button>
               </div>
             </form>
@@ -509,20 +630,22 @@ export function ProjectsHub({
                 <div className="flex flex-wrap items-center gap-2.5">
                   <input
                     type="email"
-                    list="peapod-teammates"
+                    list={allUsers.length > 0 ? 'peapod-teammates' : undefined}
                     value={memberEmail}
                     onChange={(e) => setMemberEmail(e.target.value)}
                     placeholder="Add teammate email (e.g., samir@peapod.app)..."
                     aria-label="Teammate email"
                     className="flex-1 min-w-[180px] bg-surface-white border-[3px] border-ink-black rounded px-3 py-2 font-body text-[14px] focus:outline-none"
                   />
-                  <datalist id="peapod-teammates">
-                    {allUsers.map((u) => (
-                      <option key={u.id} value={u.email}>
-                        {u.fullName} — {u.jobTitle}
-                      </option>
-                    ))}
-                  </datalist>
+                  {allUsers.length > 0 && (
+                    <datalist id="peapod-teammates">
+                      {allUsers.map((u) => (
+                        <option key={u.id} value={u.email}>
+                          {u.fullName} — {u.jobTitle}
+                        </option>
+                      ))}
+                    </datalist>
+                  )}
                   <select
                     aria-label="Select project role"
                     value={memberRole}
@@ -535,9 +658,10 @@ export function ProjectsHub({
                   </select>
                   <button
                     type="submit"
-                    className="nb-btn nb-shadow-xs bg-retro-teal border-[3px] border-ink-black rounded px-4 py-2 font-label text-[12px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                    disabled={addingMember}
+                    className="nb-btn nb-shadow-xs bg-retro-teal border-[3px] border-ink-black rounded px-4 py-2 font-label text-[12px] font-bold uppercase whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    + ADD MEMBER
+                    {addingMember ? 'ADDING...' : '+ ADD MEMBER'}
                   </button>
                 </div>
 
@@ -577,14 +701,15 @@ export function ProjectsHub({
                         <select
                           aria-label={`Change role for ${m.user.fullName}`}
                           value={m.role}
+                          disabled={updatingMemberId === m.membershipId}
                           onChange={(e) =>
-                            onUpdateMemberRole(
+                            void handleUpdateRole(
                               selectedProjectForMembers.project.id,
                               m.membershipId,
                               e.target.value as ProjectRole
                             )
                           }
-                          className={`nb-shadow-xs ${ROLE_BG[m.role]} border-2 border-ink-black rounded-full px-3 py-1 font-label text-[12px] font-bold uppercase cursor-pointer focus:outline-none`}
+                          className={`nb-shadow-xs ${ROLE_BG[m.role]} border-2 border-ink-black rounded-full px-3 py-1 font-label text-[12px] font-bold uppercase cursor-pointer focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed`}
                         >
                           <option value="Manager">Manager</option>
                           <option value="Developer">Developer</option>
@@ -592,14 +717,15 @@ export function ProjectsHub({
                         </select>
                         <button
                           type="button"
+                          disabled={updatingMemberId === m.membershipId}
                           onClick={() =>
-                            onRemoveMember(
+                            void handleRemoveMemberClick(
                               selectedProjectForMembers.project.id,
                               m.membershipId
                             )
                           }
                           aria-label={`Remove ${m.user.fullName} from ${selectedProjectForMembers.project.title}`}
-                          className="nb-btn nb-shadow-xs w-8 h-8 bg-surface-white hover:bg-hot-pink border-2 border-ink-black rounded inline-flex items-center justify-center cursor-pointer"
+                          className="nb-btn nb-shadow-xs w-8 h-8 bg-surface-white hover:bg-hot-pink border-2 border-ink-black rounded inline-flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           <X className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
                         </button>

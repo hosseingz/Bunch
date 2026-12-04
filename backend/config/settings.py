@@ -162,6 +162,7 @@ THIRD_PARTY_APPS = [
 # Local domain apps residing inside apps/ (imported directly without 'apps.' prefix)
 LOCAL_APPS = [
     "users.apps.UsersConfig",
+    "projects.apps.ProjectsConfig",
 ]
 
 INSTALLED_APPS = DJANGO_CORE_APPS + THIRD_PARTY_APPS + LOCAL_APPS

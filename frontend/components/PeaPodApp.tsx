@@ -1,15 +1,24 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { peapodApi } from '@/lib/api-client';
-import { createSeedDatabase } from '@/lib/seed';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { extractErrorMessage } from '@/lib/api/errorUtils';
+import {
+  addProjectMember,
+  createProject,
+  fetchHubMetrics,
+  fetchProjects,
+  mapApiHubMetricsToDomain,
+  mapApiProjectSummaryToDomain,
+  removeProjectMember,
+  updateProjectMemberRole,
+} from '@/lib/api/projectsService';
 import {
   filterProjectTasks,
-  getHubMetrics,
+  formatRoleSummary,
   getProjectSummary,
   getTaskDetail,
-  getUserWithProfile,
   queryProjectProgressSummary,
   queryTaskHierarchyTree,
   queryTopContributorsWorkload,
@@ -17,9 +26,11 @@ import {
 } from '@/lib/domain';
 import type {
   AppView,
+  HubMetrics,
   PeaPodDatabase,
   ProjectRole,
   ProjectStatus,
+  ProjectSummary,
   TaskFilterState,
   TaskPriority,
   TaskStatus,
@@ -33,6 +44,24 @@ import { TaskBoardView } from './TaskBoardView';
 import { SqlAnalyticsView } from './SqlAnalyticsView';
 import { ProfileView } from './ProfileView';
 
+const EMPTY_DB: PeaPodDatabase = {
+  users: [],
+  userProfiles: [],
+  projects: [],
+  projectMembers: [],
+  tasks: [],
+  taskChecklist: [],
+  tags: [],
+  taskTags: [],
+  workLogs: [],
+};
+
+const EMPTY_HUB_METRICS: HubMetrics = {
+  activeProjectsCount: 0,
+  openTasksCount: 0,
+  totalLoggedHours: 0,
+};
+
 export function PeaPodApp() {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -43,11 +72,17 @@ export function PeaPodApp() {
   const logout = useAuthStore((s) => s.logout);
 
   const [hasHydrated, setHasHydrated] = useState(false);
-  const [db, setDb] = useState<PeaPodDatabase>(() => createSeedDatabase());
+  const [db, setDb] = useState<PeaPodDatabase>(EMPTY_DB);
+  const [liveProjects, setLiveProjects] = useState<ProjectSummary[]>([]);
+  const [liveMetrics, setLiveMetrics] = useState<HubMetrics>(EMPTY_HUB_METRICS);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<AppView>('projects');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const prevSearchRef = useRef(searchQuery);
+  const latestFetchIdRef = useRef(0);
   const [boardFilters, setBoardFilters] = useState<TaskFilterState>({
     priority: 'ALL',
     status: 'ALL',
@@ -59,44 +94,83 @@ export function PeaPodApp() {
   useEffect(() => {
     let cancelled = false;
 
-    hydrateAuth().finally(() => {
-      if (!cancelled) {
-        setHasHydrated(true);
-      }
-    });
-
-    const loadedDb = peapodApi.loadDatabase();
-    setDb(loadedDb);
-
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get('view');
     const autostart = params.get('autostart');
 
-    if (autostart === '1') {
-      setActiveView('projects');
-    } else if (viewParam === 'login') {
-      setActiveView('login');
-    } else if (viewParam === 'signup') {
-      setActiveView('signup');
-    } else if (viewParam === 'analytics') {
-      setActiveView('analytics');
-    } else if (viewParam === 'profile') {
-      setActiveView('profile');
-    }
+    hydrateAuth().finally(() => {
+      if (cancelled) return;
+      if (autostart === '1') {
+        setActiveView('projects');
+      } else if (viewParam === 'login') {
+        setActiveView('login');
+      } else if (viewParam === 'signup') {
+        setActiveView('signup');
+      } else if (viewParam === 'analytics') {
+        setActiveView('analytics');
+      } else if (viewParam === 'profile') {
+        setActiveView('profile');
+      }
+      setHasHydrated(true);
+    });
 
     return () => {
       cancelled = true;
     };
   }, [hydrateAuth]);
 
+  const loadProjectsHub = useCallback(async (query: string) => {
+    const fetchId = ++latestFetchIdRef.current;
+    setProjectsLoading(true);
+    setProjectsError(null);
+    try {
+      const [projectsPage, metricsData] = await Promise.all([
+        fetchProjects({ q: query.trim() || undefined }),
+        fetchHubMetrics(),
+      ]);
+      if (latestFetchIdRef.current !== fetchId) return;
+      setLiveProjects(projectsPage.results.map(mapApiProjectSummaryToDomain));
+      setLiveMetrics(mapApiHubMetricsToDomain(metricsData));
+    } catch (err) {
+      if (latestFetchIdRef.current !== fetchId) return;
+      setProjectsError(extractErrorMessage(err));
+    } finally {
+      if (latestFetchIdRef.current === fetchId) {
+        setProjectsLoading(false);
+      }
+    }
+  }, []);
+
+  // Fetch live Projects Hub data on auth/view activation and debounced search (~250ms)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const view: AppView =
+      activeView === 'login' || activeView === 'signup' ? 'projects' : activeView;
+    if (view !== 'projects') return;
+
+    const searchChanged = prevSearchRef.current !== searchQuery;
+    prevSearchRef.current = searchQuery;
+    const delayMs = searchChanged && searchQuery.trim() !== '' ? 250 : 0;
+
+    const timer = window.setTimeout(() => {
+      void loadProjectsHub(searchQuery);
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, activeView, searchQuery, loadProjectsHub]);
+
   const currentUser = useMemo<UserWithProfile | null>(() => {
     if (!user) return null;
-    const memberships = db.projectMembers.filter((m) => m.userId === user.id);
+    const roles = liveProjects.flatMap((summary) =>
+      summary.members.filter((m) => m.user.id === user.id).map((m) => m.role)
+    );
     let primaryRole: ProjectRole = 'Developer';
-    if (memberships.some((m) => m.role === 'Manager')) {
+    if (roles.some((r) => r === 'Manager')) {
       primaryRole = 'Manager';
-    } else if (memberships[0]?.role) {
-      primaryRole = memberships[0].role;
+    } else if (roles[0]) {
+      primaryRole = roles[0];
     }
 
     return {
@@ -109,26 +183,19 @@ export function PeaPodApp() {
       avatarUrl: user.profile?.avatar_url || '',
       primaryRole,
     };
-  }, [user, db.projectMembers]);
+  }, [user, liveProjects]);
 
-  const allUsers = useMemo(
-    () =>
-      db.users
-        .map((u) => getUserWithProfile(db, u.id))
-        .filter((u): u is NonNullable<typeof u> => u !== null),
-    [db]
-  );
-
-  const hubMetrics = useMemo(() => getHubMetrics(db), [db]);
-
-  const projectSummaries = useMemo(
-    () => db.projects.map((p) => getProjectSummary(db, p)),
-    [db]
+  const selectedProjectSummary = useMemo(
+    () => liveProjects.find((p) => p.project.id === selectedProjectId) ?? null,
+    [liveProjects, selectedProjectId]
   );
 
   const selectedProject = useMemo(
-    () => db.projects.find((p) => p.id === selectedProjectId) ?? null,
-    [db, selectedProjectId]
+    () =>
+      selectedProjectSummary?.project ??
+      db.projects.find((p) => p.id === selectedProjectId) ??
+      null,
+    [selectedProjectSummary, db.projects, selectedProjectId]
   );
 
   const effectiveBoardFilters = useMemo<TaskFilterState>(
@@ -147,11 +214,13 @@ export function PeaPodApp() {
   }, [db, selectedTaskId]);
 
   const selectedProjectMembers = useMemo(() => {
-    if (!selectedProject) return allUsers;
+    if (selectedProjectSummary) {
+      return selectedProjectSummary.members.map((m) => m.user);
+    }
+    if (!selectedProject) return [];
     const summary = getProjectSummary(db, selectedProject);
-    const members = summary.members.map((m) => m.user);
-    return members.length > 0 ? members : allUsers;
-  }, [db, selectedProject, allUsers]);
+    return summary.members.map((m) => m.user);
+  }, [selectedProjectSummary, selectedProject, db]);
 
   // Live SQL Analytics Views
   const sqlProjectProgress = useMemo(() => queryProjectProgressSummary(db), [db]);
@@ -188,6 +257,11 @@ export function PeaPodApp() {
     setSelectedProjectId(null);
     setSelectedTaskId(null);
     setSearchQuery('');
+    prevSearchRef.current = '';
+    setLiveProjects([]);
+    setLiveMetrics(EMPTY_HUB_METRICS);
+    setProjectsError(null);
+    setProjectsLoading(false);
     setActiveView('login');
   };
 
@@ -223,6 +297,20 @@ export function PeaPodApp() {
     setActiveView('board');
   };
 
+  const refreshProjectsAndMetricsSilently = useCallback(async (query: string) => {
+    try {
+      const [projectsPage, metricsData] = await Promise.all([
+        fetchProjects({ q: query.trim() || undefined }),
+        fetchHubMetrics(),
+      ]);
+      setLiveProjects(projectsPage.results.map(mapApiProjectSummaryToDomain));
+      setLiveMetrics(mapApiHubMetricsToDomain(metricsData));
+      setProjectsError(null);
+    } catch {
+      // Mutation succeeded and optimistic/response state is already reflected
+    }
+  }, []);
+
   const handleCreateProject = async (payload: {
     title: string;
     startDate: string;
@@ -230,18 +318,63 @@ export function PeaPodApp() {
     status: ProjectStatus;
   }) => {
     if (!currentUser) return;
-    const res = await peapodApi.createProject(db, currentUser.id, payload);
-    setDb(res.db);
+    const created = await createProject({
+      title: payload.title.trim(),
+      start_date: payload.startDate,
+      end_date: payload.endDate,
+      status: payload.status,
+    });
+    const mapped = mapApiProjectSummaryToDomain(created);
+    setLiveProjects((prev) => {
+      const q = searchQuery.trim().toLowerCase();
+      if (q && !mapped.project.title.toLowerCase().includes(q)) {
+        return prev;
+      }
+      return [mapped, ...prev.filter((p) => p.project.id !== mapped.project.id)];
+    });
+    await refreshProjectsAndMetricsSilently(searchQuery);
   };
 
   const handleAddMember = async (
     projectId: string,
     email: string,
     role: ProjectRole
-  ) => {
-    const res = await peapodApi.addProjectMember(db, projectId, email, role);
-    setDb(res.db);
-    return { error: res.error };
+  ): Promise<{ error?: string }> => {
+    try {
+      const apiMember = await addProjectMember(projectId, {
+        email: email.trim(),
+        role,
+      });
+      const mappedMember = {
+        membershipId: apiMember.membership_id,
+        role: apiMember.role,
+        user: {
+          id: apiMember.user.id,
+          email: apiMember.user.email,
+          isActive: apiMember.user.is_active,
+          createdAt: apiMember.user.created_at,
+          fullName: apiMember.user.full_name,
+          jobTitle: apiMember.user.job_title,
+          avatarUrl: apiMember.user.avatar_url,
+          primaryRole: apiMember.role,
+        },
+      };
+      setLiveProjects((prev) =>
+        prev.map((summary) => {
+          if (summary.project.id !== projectId) return summary;
+          const nextMembers = [...summary.members, mappedMember];
+          return {
+            ...summary,
+            members: nextMembers,
+            roleSummaryLabel: formatRoleSummary(nextMembers.map((m) => m.role)),
+          };
+        })
+      );
+      await refreshProjectsAndMetricsSilently(searchQuery);
+      return {};
+    } catch (err) {
+      return { error: extractErrorMessage(err) };
+    }
   };
 
   const handleUpdateMemberRole = async (
@@ -249,18 +382,47 @@ export function PeaPodApp() {
     membershipId: string,
     role: ProjectRole
   ) => {
-    const nextDb = await peapodApi.updateProjectMemberRole(
-      db,
-      projectId,
-      membershipId,
-      role
+    const updatedMember = await updateProjectMemberRole(projectId, membershipId, {
+      role,
+    });
+    setLiveProjects((prev) =>
+      prev.map((summary) => {
+        if (summary.project.id !== projectId) return summary;
+        const nextMembers = summary.members.map((m) =>
+          m.membershipId === membershipId
+            ? {
+                ...m,
+                role: updatedMember.role,
+                user: { ...m.user, primaryRole: updatedMember.role },
+              }
+            : m
+        );
+        return {
+          ...summary,
+          members: nextMembers,
+          roleSummaryLabel: formatRoleSummary(nextMembers.map((m) => m.role)),
+        };
+      })
     );
-    setDb(nextDb);
+    await refreshProjectsAndMetricsSilently(searchQuery);
   };
 
   const handleRemoveMember = async (projectId: string, membershipId: string) => {
-    const nextDb = await peapodApi.removeProjectMember(db, projectId, membershipId);
-    setDb(nextDb);
+    await removeProjectMember(projectId, membershipId);
+    setLiveProjects((prev) =>
+      prev.map((summary) => {
+        if (summary.project.id !== projectId) return summary;
+        const nextMembers = summary.members.filter(
+          (m) => m.membershipId !== membershipId
+        );
+        return {
+          ...summary,
+          members: nextMembers,
+          roleSummaryLabel: formatRoleSummary(nextMembers.map((m) => m.role)),
+        };
+      })
+    );
+    await refreshProjectsAndMetricsSilently(searchQuery);
   };
 
   const handleCreateTask = async (payload: {
@@ -385,10 +547,12 @@ export function PeaPodApp() {
 
       {effectiveView === 'projects' && (
         <ProjectsHub
-          metrics={hubMetrics}
-          projects={projectSummaries}
-          allUsers={allUsers}
+          metrics={liveMetrics}
+          projects={liveProjects}
           searchQuery={searchQuery}
+          isLoading={projectsLoading}
+          error={projectsError}
+          onRetry={() => void loadProjectsHub(searchQuery)}
           onClearSearch={() => setSearchQuery('')}
           onOpenBoard={(projectId) => handleOpenBoard(projectId)}
           onCreateProject={handleCreateProject}

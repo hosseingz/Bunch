@@ -49,7 +49,7 @@ Invoke `backend-supervisor` and `frontend-supervisor` **simultaneously** in a si
 - Both supervisors audit their respective stacks in parallel and coordinate any cross-team mismatches directly via `send_message`.
 
 ### Step 4: Final Verification Gate (Orchestrator)
-After both Supervisors sign off, run final verification commands (`python manage.py check`, `python manage.py makemigrations --check --dry-run` or tests, and `npm run build` / `npx tsc --noEmit` in `frontend/`) and report verified results to the user.
+After both Supervisors sign off, run final verification commands (`python manage.py check`, global `python manage.py makemigrations --check --dry-run` across all apps, `python manage.py test <app>` against PostgreSQL when the DB container is available, and `npx tsc --noEmit` / `npm run build` in `frontend/`) and report verified results to the user.
 
 ---
 
