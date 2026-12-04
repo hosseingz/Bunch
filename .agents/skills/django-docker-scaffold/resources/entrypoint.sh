@@ -15,7 +15,7 @@ python - << 'EOF'
 import os
 import sys
 import time
-import psycopg2
+import psycopg
 
 host = os.environ.get("POSTGRES_HOST", "db")
 port = int(os.environ.get("POSTGRES_PORT", "5432"))
@@ -38,7 +38,7 @@ dsn = dict(
 
 while True:
     try:
-        with psycopg2.connect(**dsn) as conn:
+        with psycopg.connect(**dsn) as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT 1;")
         print(f"==> [Healthcheck] PostgreSQL is accepting queries at {host}:{port}!")

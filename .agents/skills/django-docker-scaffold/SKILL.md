@@ -171,4 +171,8 @@ docker compose --profile celery up -d --build
 | `relation ... already exists` on first boot | Entrypoint bootstrap ran concurrently in web and Celery containers | Isolate bootstrap into a one-shot service or set `RUN_BOOTSTRAP=0` in worker containers |
 | `FATAL: database system is starting up` | Readiness probe checked bare TCP socket before WAL recovery completed | Use `SELECT 1` query via psycopg or `pg_isready` probe |
 | `/entrypoint.sh: no such file or directory` on Linux | Windows CRLF line endings in shell script | Add `.gitattributes` with `eol=lf` and ensure `sed -i 's/\r$//'` in Dockerfile |
+| `npm install` hangs indefinitely in `frontend` build on Docker Desktop | `node:20-alpine` (`musl`) + high default `maxsockets` stalls without a lockfile | Use `node:20-bookworm-slim`, set `maxsockets 3` + `--fetch-timeout=30000`, supply `NPM_REGISTRY` arg, and generate `package-lock.json` |
+| Repeated ~450 MB anonymous volumes created on every `frontend` recreate | Anonymous bind-shadow volumes (`/app/node_modules`, `/app/.next`) in `docker-compose.override.yml` | Use named volumes (`frontend_node_modules`, `frontend_next_cache`) instead of anonymous paths |
+| `PermissionError: '/src/static/admin'` in dev `collectstatic` | `docker-compose.override.yml` defaults `backend` to `1000:1000` while `Dockerfile.backend` owns `/src/static` as `1001:1001` (`appuser`) | Default `backend.user` to `${UID:-1001}:${GID:-1001}` |
+| `listen tcp4 127.0.0.1:5432: bind: ... forbidden by its access permissions` on Windows | Local PostgreSQL or Hyper-V/WinNAT port reservation occupies `5432` | Default host mapping in `docker-compose.override.yml` to `127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432` |
 ```
