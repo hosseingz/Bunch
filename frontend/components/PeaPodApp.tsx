@@ -15,10 +15,23 @@ import {
   updateProjectMemberRole,
 } from '@/lib/api/projectsService';
 import {
-  filterProjectTasks,
+  addChecklistItem,
+  addTagToTask,
+  addWorkLog,
+  createTask,
+  fetchProjectTags,
+  fetchProjectTasks,
+  fetchTaskDetail,
+  mapApiTagToDomain,
+  mapApiTaskCardToDomain,
+  mapApiTaskDetailToDomain,
+  removeTagFromTask,
+  toggleChecklistItem,
+  updateTask,
+} from '@/lib/api/tasksService';
+import {
   formatRoleSummary,
   getProjectSummary,
-  getTaskDetail,
   queryProjectProgressSummary,
   queryTaskHierarchyTree,
   queryTopContributorsWorkload,
@@ -31,6 +44,9 @@ import type {
   ProjectRole,
   ProjectStatus,
   ProjectSummary,
+  Tag,
+  TaskCardView,
+  TaskDetailView,
   TaskFilterState,
   TaskPriority,
   TaskStatus,
@@ -77,12 +93,20 @@ export function PeaPodApp() {
   const [liveMetrics, setLiveMetrics] = useState<HubMetrics>(EMPTY_HUB_METRICS);
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [boardTasks, setBoardTasks] = useState<TaskCardView[]>([]);
+  const [boardTags, setBoardTags] = useState<Tag[]>([]);
+  const [selectedTaskDetail, setSelectedTaskDetail] = useState<TaskDetailView | null>(null);
+  const [boardLoading, setBoardLoading] = useState(false);
+  const [boardError, setBoardError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<AppView>('projects');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const prevSearchRef = useRef(searchQuery);
   const latestFetchIdRef = useRef(0);
+  const latestBoardFetchIdRef = useRef(0);
+  const latestTaskDetailFetchIdRef = useRef(0);
+  const autoSelectFirstTaskRef = useRef(false);
   const [boardFilters, setBoardFilters] = useState<TaskFilterState>({
     priority: 'ALL',
     status: 'ALL',
@@ -203,15 +227,84 @@ export function PeaPodApp() {
     [boardFilters, searchQuery]
   );
 
-  const boardTasks = useMemo(() => {
-    if (!selectedProject) return [];
-    return filterProjectTasks(db, selectedProject.id, effectiveBoardFilters);
-  }, [db, selectedProject, effectiveBoardFilters]);
+  const loadTaskBoard = useCallback(
+    async (projectId: string, filters: TaskFilterState) => {
+      const fetchId = ++latestBoardFetchIdRef.current;
+      setBoardLoading(true);
+      setBoardError(null);
+      try {
+        const [apiTasks, apiTags] = await Promise.all([
+          fetchProjectTasks(projectId, {
+            priority: filters.priority === 'ALL' ? undefined : filters.priority,
+            status: filters.status === 'ALL' ? undefined : filters.status,
+            tag_ids: filters.tagIds,
+            q: filters.searchQuery.trim() || undefined,
+          }),
+          fetchProjectTags(projectId),
+        ]);
+        if (latestBoardFetchIdRef.current !== fetchId) return;
+        const mappedTasks = apiTasks.map(mapApiTaskCardToDomain);
+        setBoardTasks(mappedTasks);
+        setBoardTags(apiTags.map(mapApiTagToDomain));
 
-  const selectedTaskDetail = useMemo(() => {
-    if (!selectedTaskId) return null;
-    return getTaskDetail(db, selectedTaskId);
-  }, [db, selectedTaskId]);
+        if (autoSelectFirstTaskRef.current) {
+          autoSelectFirstTaskRef.current = false;
+          if (typeof window !== 'undefined' && window.innerWidth >= 1280) {
+            setSelectedTaskId(mappedTasks[0]?.task.id ?? null);
+          }
+        }
+      } catch (err) {
+        if (latestBoardFetchIdRef.current !== fetchId) return;
+        setBoardError(extractErrorMessage(err));
+      } finally {
+        if (latestBoardFetchIdRef.current === fetchId) {
+          setBoardLoading(false);
+        }
+      }
+    },
+    []
+  );
+
+  const loadTaskDetail = useCallback(async (projectId: string, taskId: string) => {
+    const fetchId = ++latestTaskDetailFetchIdRef.current;
+    try {
+      const apiDetail = await fetchTaskDetail(projectId, taskId);
+      if (latestTaskDetailFetchIdRef.current !== fetchId) return;
+      setSelectedTaskDetail(mapApiTaskDetailToDomain(apiDetail));
+    } catch (err) {
+      if (latestTaskDetailFetchIdRef.current !== fetchId) return;
+      setBoardError(extractErrorMessage(err));
+    }
+  }, []);
+
+  // Fetch live Task Board data when board view or filters change
+  useEffect(() => {
+    if (!isAuthenticated || activeView !== 'board' || !selectedProjectId) return;
+    const delayMs = effectiveBoardFilters.searchQuery.trim() !== '' ? 200 : 0;
+    const timer = window.setTimeout(() => {
+      void loadTaskBoard(selectedProjectId, effectiveBoardFilters);
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, activeView, selectedProjectId, effectiveBoardFilters, loadTaskBoard]);
+
+  // Fetch live Task Detail drawer payload when selectedTaskId changes
+  useEffect(() => {
+    if (!isAuthenticated || activeView !== 'board' || !selectedProjectId || !selectedTaskId) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void loadTaskDetail(selectedProjectId, selectedTaskId);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated, activeView, selectedProjectId, selectedTaskId, loadTaskDetail]);
+
+  const activeTaskDetail =
+    selectedTaskId && selectedTaskDetail?.task.id === selectedTaskId ? selectedTaskDetail : null;
 
   const selectedProjectMembers = useMemo(() => {
     if (selectedProjectSummary) {
@@ -262,6 +355,11 @@ export function PeaPodApp() {
     setLiveMetrics(EMPTY_HUB_METRICS);
     setProjectsError(null);
     setProjectsLoading(false);
+    setBoardTasks([]);
+    setBoardTags([]);
+    setSelectedTaskDetail(null);
+    setBoardError(null);
+    setBoardLoading(false);
     setActiveView('login');
   };
 
@@ -277,22 +375,15 @@ export function PeaPodApp() {
     setSelectedProjectId(projectId);
     setBoardFilters({ priority: 'ALL', status: 'ALL', tagIds: [], searchQuery: '' });
     setSearchQuery('');
-    const projectTasks = db.tasks.filter(
-      (t) => t.projectId === projectId && t.parentTaskId === null
-    );
+    setBoardTasks([]);
+    setSelectedTaskDetail(null);
+    setBoardError(null);
     if (focusTaskId) {
+      autoSelectFirstTaskRef.current = false;
       setSelectedTaskId(focusTaskId);
-    } else if (projectId === 'prj-sprout' && projectTasks.some((t) => t.id === 'tsk-42')) {
-      // Open featured task matching Stitch Task Board screenshot on desktop
-      setSelectedTaskId(
-        typeof window !== 'undefined' && window.innerWidth >= 1280 ? 'tsk-42' : null
-      );
     } else {
-      setSelectedTaskId(
-        typeof window !== 'undefined' && window.innerWidth >= 1280
-          ? projectTasks[0]?.id ?? null
-          : null
-      );
+      autoSelectFirstTaskRef.current = true;
+      setSelectedTaskId(null);
     }
     setActiveView('board');
   };
@@ -425,6 +516,17 @@ export function PeaPodApp() {
     await refreshProjectsAndMetricsSilently(searchQuery);
   };
 
+  const refreshBoardAndHub = useCallback(
+    async (projectId: string, activeTaskId: string | null) => {
+      await Promise.all([
+        loadTaskBoard(projectId, effectiveBoardFilters),
+        activeTaskId ? loadTaskDetail(projectId, activeTaskId) : Promise.resolve(),
+        refreshProjectsAndMetricsSilently(searchQuery),
+      ]);
+    },
+    [loadTaskBoard, loadTaskDetail, effectiveBoardFilters, refreshProjectsAndMetricsSilently, searchQuery]
+  );
+
   const handleCreateTask = async (payload: {
     projectId: string;
     parentTaskId: string | null;
@@ -434,36 +536,49 @@ export function PeaPodApp() {
     status: TaskStatus;
     dueDate: string;
   }) => {
-    const res = await peapodApi.createTask(db, payload);
-    setDb(res.db);
+    const created = await createTask(payload.projectId, {
+      title: payload.title.trim(),
+      priority: payload.priority,
+      status: payload.status,
+      due_date: payload.dueDate,
+      assignee_id: payload.assigneeId || null,
+      parent_task_id: payload.parentTaskId,
+    });
+    const nextSelectedId = payload.parentTaskId ? selectedTaskId : created.id;
     if (!payload.parentTaskId) {
-      setSelectedTaskId(res.task.id);
+      setSelectedTaskId(created.id);
     }
+    await refreshBoardAndHub(payload.projectId, nextSelectedId);
   };
 
   const handleUpdateTaskStatus = async (taskId: string, status: TaskStatus) => {
-    const nextDb = await peapodApi.updateTaskStatus(db, taskId, status);
-    setDb(nextDb);
+    if (!selectedProjectId) return;
+    await updateTask(selectedProjectId, taskId, { status });
+    await refreshBoardAndHub(selectedProjectId, selectedTaskId);
   };
 
   const handleToggleChecklistItem = async (taskId: string, itemId: string) => {
-    const nextDb = await peapodApi.toggleChecklistItem(db, taskId, itemId);
-    setDb(nextDb);
+    if (!selectedProjectId) return;
+    await toggleChecklistItem(selectedProjectId, taskId, itemId);
+    await refreshBoardAndHub(selectedProjectId, selectedTaskId);
   };
 
   const handleAddChecklistItem = async (taskId: string, label: string) => {
-    const nextDb = await peapodApi.addChecklistItem(db, taskId, label);
-    setDb(nextDb);
+    if (!selectedProjectId) return;
+    await addChecklistItem(selectedProjectId, taskId, { label: label.trim() });
+    await refreshBoardAndHub(selectedProjectId, selectedTaskId);
   };
 
   const handleAddTagToTask = async (taskId: string, tagName: string) => {
-    const nextDb = await peapodApi.addTagToTask(db, taskId, tagName);
-    setDb(nextDb);
+    if (!selectedProjectId) return;
+    await addTagToTask(selectedProjectId, taskId, { name: tagName.trim() });
+    await refreshBoardAndHub(selectedProjectId, selectedTaskId);
   };
 
   const handleRemoveTagFromTask = async (taskId: string, tagId: string) => {
-    const nextDb = await peapodApi.removeTagFromTask(db, taskId, tagId);
-    setDb(nextDb);
+    if (!selectedProjectId) return;
+    await removeTagFromTask(selectedProjectId, taskId, tagId);
+    await refreshBoardAndHub(selectedProjectId, selectedTaskId);
   };
 
   const handleAddWorkLog = async (payload: {
@@ -472,12 +587,13 @@ export function PeaPodApp() {
     loggedDate: string;
     note: string;
   }) => {
-    if (!currentUser) return;
-    const nextDb = await peapodApi.addWorkLog(db, {
-      ...payload,
-      userId: currentUser.id,
+    if (!currentUser || !selectedProjectId) return;
+    await addWorkLog(selectedProjectId, payload.taskId, {
+      hours: payload.hours,
+      logged_date: payload.loggedDate,
+      note: payload.note.trim(),
     });
-    setDb(nextDb);
+    await refreshBoardAndHub(selectedProjectId, selectedTaskId);
   };
 
   const handleSaveProfile = async (payload: {
@@ -566,10 +682,13 @@ export function PeaPodApp() {
         <TaskBoardView
           project={selectedProject}
           tasks={boardTasks}
-          allTags={db.tags}
+          allTags={boardTags}
           projectMembers={selectedProjectMembers}
-          selectedTaskDetail={selectedTaskDetail}
+          selectedTaskDetail={activeTaskDetail}
           filters={effectiveBoardFilters}
+          isLoading={boardLoading}
+          error={boardError}
+          onRetry={() => void loadTaskBoard(selectedProject.id, effectiveBoardFilters)}
           onFiltersChange={(next) => {
             setBoardFilters(next);
             if (next.searchQuery !== searchQuery) setSearchQuery(next.searchQuery);

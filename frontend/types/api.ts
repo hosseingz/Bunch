@@ -159,3 +159,110 @@ export interface UpdateProjectMemberRolePayload {
   role: ApiProjectRole;
 }
 
+export type ApiTaskPriority = 1 | 2 | 3 | 4 | 5;
+
+export type ApiTaskStatus = 'TO DO' | 'IN PROGRESS' | 'DONE';
+
+export type ApiTagColor = 'blue' | 'pink' | 'yellow' | 'teal' | 'orange';
+
+export interface ApiTag {
+  id: string;
+  name: string;
+  color: ApiTagColor;
+}
+
+export interface ApiTaskAssignee {
+  id: string;
+  email: string;
+  is_active: boolean;
+  created_at: string;
+  full_name: string;
+  job_title: string;
+  avatar_url: string;
+}
+
+export interface ApiTaskChecklistItem {
+  id: string;
+  task_id: string;
+  label: string;
+  is_completed: boolean;
+}
+
+export interface ApiWorkLog {
+  id: string;
+  task_id: string;
+  user_id: string;
+  hours: number;
+  logged_date: string;
+  note: string;
+  author_name: string;
+  author_first_name: string;
+}
+
+export interface ApiSubtask {
+  id: string;
+  code: string;
+  project_id: string;
+  parent_task_id: string | null;
+  assignee_id: string | null;
+  title: string;
+  priority: ApiTaskPriority;
+  status: ApiTaskStatus;
+  due_date: string;
+}
+
+export interface ApiTaskCard {
+  id: string;
+  code: string;
+  project_id: string;
+  parent_task_id: string | null;
+  assignee_id: string | null;
+  title: string;
+  priority: ApiTaskPriority;
+  status: ApiTaskStatus;
+  due_date: string;
+  assignee: ApiTaskAssignee | null;
+  tags: ApiTag[];
+  checklist_completed: number;
+  checklist_total: number;
+  subtasks_count: number;
+  total_logged_hours: number;
+}
+
+export interface ApiTaskDetail extends ApiTaskCard {
+  subtasks: ApiSubtask[];
+  checklist_items: ApiTaskChecklistItem[];
+  work_logs: ApiWorkLog[];
+}
+
+export interface CreateTaskPayload {
+  title: string;
+  priority?: ApiTaskPriority;
+  status?: ApiTaskStatus;
+  due_date: string;
+  assignee_id?: string | null;
+  parent_task_id?: string | null;
+}
+
+export interface UpdateTaskPayload {
+  title?: string;
+  priority?: ApiTaskPriority;
+  status?: ApiTaskStatus;
+  due_date?: string;
+  assignee_id?: string | null;
+}
+
+export interface CreateChecklistItemPayload {
+  label: string;
+}
+
+export interface AddTaskTagPayload {
+  name: string;
+}
+
+export interface CreateWorkLogPayload {
+  hours: number;
+  logged_date: string;
+  note: string;
+}
+

@@ -108,3 +108,13 @@ These guardrails enforce zero-hallucination, production-ready patterns across al
   - **Build & Typing Gate**:
     - All client communication modules (`apiConfig.ts`, `apiClient.ts`, `serverFetch.ts`, `errorUtils.ts`, `types/api.ts`) must physically exist and compile cleanly (`npx tsc --noEmit`) before integration is declared complete.
     - No `any` types at API boundaries; interfaces in `types/api.ts` must mirror serializer fields. Union types like `tags: string | string[]` are prohibited.
+
+---
+
+## 9. Generalizable Skill Authoring & Anti-Overfitting
+- **Rule**: When creating or updating skills in `.agents/skills/`, never overfit instructions, examples, or checklists to a single project's domain entities, branding, or one-off quirks.
+- **Rationale**: Workspace skills in this repository serve as portable, field-tested blueprints whose practical improvements are intended to be upstreamed back into the main skills repository. Project-specific coupling reduces reusability and introduces drift when applied to other codebases.
+- **Enforcement**:
+  - Extract the underlying architectural, debugging, or workflow pattern rather than hardcoding project-specific model names, component names, or ad-hoc workarounds.
+  - Keep project-specific conventions in project code or local docs, and promote only generalizable, stack-level patterns (e.g., Django/DRF, Next.js, Docker, Nginx) into `.agents/skills/`.
+  - Before finalizing a skill edit, verify that every added rule or checklist item would still make sense on a fresh project using the same stack.

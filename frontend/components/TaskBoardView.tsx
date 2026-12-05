@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { AvatarBadge } from './AvatarBadge';
+import { extractErrorMessage } from '@/lib/api/errorUtils';
 import { formatHours, formatShortDate, validateWorkLogForm } from '@/lib/domain';
 import type {
   Project,
@@ -31,6 +32,9 @@ interface TaskBoardViewProps {
   projectMembers: UserWithProfile[];
   selectedTaskDetail: TaskDetailView | null;
   filters: TaskFilterState;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onFiltersChange: (next: TaskFilterState) => void;
   onBackToProjects: () => void;
   onSelectTask: (taskId: string | null) => void;
@@ -97,6 +101,9 @@ export function TaskBoardView({
   projectMembers,
   selectedTaskDetail,
   filters,
+  isLoading = false,
+  error = null,
+  onRetry,
   onFiltersChange,
   onBackToProjects,
   onSelectTask,
@@ -124,10 +131,14 @@ export function TaskBoardView({
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>(2);
   const [newTaskStatus, setNewTaskStatus] = useState<TaskStatus>('TO DO');
-  const [newTaskAssignee, setNewTaskAssignee] = useState(projectMembers[0]?.id ?? 'usr-mina');
+  const [newTaskAssignee, setNewTaskAssignee] = useState(projectMembers[0]?.id ?? '');
   const [newTaskDue, setNewTaskDue] = useState('2026-12-05');
   const [newTaskError, setNewTaskError] = useState<string | null>(null);
   const [isDesktopXl, setIsDesktopXl] = useState(true);
+
+  const resolvedNewTaskAssignee = projectMembers.some((m) => m.id === newTaskAssignee)
+    ? newTaskAssignee
+    : (projectMembers[0]?.id ?? '');
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1280px)');
@@ -202,13 +213,17 @@ export function TaskBoardView({
       return;
     }
     setWorkLogError(null);
-    await onAddWorkLog({
-      taskId: selectedTaskDetail.task.id,
-      hours: Number(workHours),
-      loggedDate: workDate,
-      note: workNote,
-    });
-    setWorkNote('');
+    try {
+      await onAddWorkLog({
+        taskId: selectedTaskDetail.task.id,
+        hours: Number(workHours),
+        loggedDate: workDate,
+        note: workNote,
+      });
+      setWorkNote('');
+    } catch (err) {
+      setWorkLogError(extractErrorMessage(err));
+    }
   };
 
   const handleCreateNewTask = async (e: React.FormEvent) => {
@@ -218,17 +233,21 @@ export function TaskBoardView({
       return;
     }
     setNewTaskError(null);
-    await onCreateTask({
-      projectId: project.id,
-      parentTaskId: null,
-      assigneeId: newTaskAssignee || projectMembers[0]?.id || 'usr-mina',
-      title: newTaskTitle,
-      priority: newTaskPriority,
-      status: newTaskStatus,
-      dueDate: newTaskDue,
-    });
-    setNewTaskTitle('');
-    setNewTaskOpen(false);
+    try {
+      await onCreateTask({
+        projectId: project.id,
+        parentTaskId: null,
+        assigneeId: resolvedNewTaskAssignee,
+        title: newTaskTitle,
+        priority: newTaskPriority,
+        status: newTaskStatus,
+        dueDate: newTaskDue,
+      });
+      setNewTaskTitle('');
+      setNewTaskOpen(false);
+    } catch (err) {
+      setNewTaskError(extractErrorMessage(err));
+    }
   };
 
   const statusPillColor =
@@ -677,6 +696,31 @@ export function TaskBoardView({
       </section>
 
       {/* Main Split: 3-Column Kanban Board + Right Task Detail Drawer */}
+      {error && (
+        <div
+          role="alert"
+          className="nb-shadow-sm bg-error-red/20 border-[3px] border-ink-black rounded-md px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <span className="font-body text-[13px] font-semibold">{error}</span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="nb-btn nb-shadow-xs bg-surface-white border-2 border-ink-black rounded px-3 py-1 font-label text-[11px] font-bold uppercase cursor-pointer"
+            >
+              RETRY
+            </button>
+          )}
+        </div>
+      )}
+
+      {isLoading && tasks.length === 0 ? (
+        <div className="nb-shadow-sm bg-surface-white border-[3px] border-ink-black rounded-md p-8 text-center">
+          <p className="font-label text-[12px] font-bold uppercase tracking-[0.5px]">
+            LOADING TASK BOARD...
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <section
           aria-label="Kanban columns"
@@ -792,6 +836,7 @@ export function TaskBoardView({
           </div>
         )}
       </div>
+      )}
 
       {/* Mobile / Tablet Overlay Drawer (mounted only below xl) */}
       {selectedTaskDetail && !isDesktopXl && (
@@ -891,7 +936,7 @@ export function TaskBoardView({
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-[11px] font-bold uppercase">ASSIGNEE</span>
                   <select
-                    value={newTaskAssignee}
+                    value={resolvedNewTaskAssignee}
                     onChange={(e) => setNewTaskAssignee(e.target.value)}
                     className="nb-shadow-xs bg-surface-white border-[3px] border-ink-black rounded px-3 py-2 font-body text-[13px]"
                   >

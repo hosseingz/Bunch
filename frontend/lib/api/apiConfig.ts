@@ -70,6 +70,30 @@ export const API_ENDPOINTS = {
     memberDetail(projectId: string, membershipId: string): string {
       return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/members/${membershipId}/`;
     },
+    tags(projectId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tags/`;
+    },
+    tasks(projectId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/`;
+    },
+    taskDetail(projectId: string, taskId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/${taskId}/`;
+    },
+    taskChecklist(projectId: string, taskId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/${taskId}/checklist/`;
+    },
+    taskChecklistItem(projectId: string, taskId: string, itemId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/${taskId}/checklist/${itemId}/`;
+    },
+    taskTags(projectId: string, taskId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/${taskId}/tags/`;
+    },
+    taskTagRemove(projectId: string, taskId: string, tagId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/${taskId}/tags/${tagId}/`;
+    },
+    taskWorkLogs(projectId: string, taskId: string): string {
+      return `${getApiBaseUrl()}${API_PREFIX}/projects/${projectId}/tasks/${taskId}/work-logs/`;
+    },
   },
   health: {
     get check(): string {
